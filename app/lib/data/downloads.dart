@@ -8,6 +8,7 @@ import '../models.dart';
 import 'backend_client.dart';
 import 'library.dart';
 import 'settings.dart';
+import 'title_cleaner.dart';
 
 enum DownloadState { sending, processing, downloading, done, existing, error }
 
@@ -148,10 +149,11 @@ class DownloadManager extends ChangeNotifier {
       }
 
       final duration = job['duration'] as num?;
+      final meta = cleanMeta(job['title'] as String? ?? 'Sin título', job['artist'] as String?);
       await _library.addTrack(Track(
         id: id,
-        title: job['title'] as String? ?? 'Sin título',
-        artist: job['artist'] as String?,
+        title: meta.title,
+        artist: meta.artist,
         album: job['album'] as String?,
         durationMs: duration == null ? null : (duration * 1000).round(),
         fileName: audioName,

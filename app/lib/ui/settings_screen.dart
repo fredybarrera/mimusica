@@ -53,6 +53,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _testing = false);
   }
 
+  /// Muestra que titulos cambiarian ("Video Oficial", artista en el titulo...) y los aplica.
+  Future<void> _cleanTitles(LibraryService lib) async {
+    final changes = lib.pendingTitleCleanups();
+    final messenger = ScaffoldMessenger.of(context);
+    if (changes.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('Los títulos ya están limpios')));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Limpiar ${changes.length} ${changes.length == 1 ? 'canción' : 'canciones'}'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: changes.length,
+            separatorBuilder: (_, __) => const Divider(height: 16),
+            itemBuilder: (_, i) {
+              final ch = changes[i];
+              final muted = Theme.of(c).textTheme.bodySmall?.copyWith(decoration: TextDecoration.lineThrough);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${ch.before.title} · ${ch.before.artistOrUnknown}', style: muted),
+                  const SizedBox(height: 2),
+                  Text('${ch.after.title} · ${ch.after.artistOrUnknown}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ],
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Aplicar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await lib.updateTracks(changes.map((ch) => ch.after));
+    messenger.showSnackBar(SnackBar(content: Text('${changes.length} títulos actualizados')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final lib = context.watch<LibraryService>();
@@ -108,6 +152,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: const Icon(Icons.refresh),
               onPressed: () => setState(() => _storage = lib.storageBytes()),
             ),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.auto_fix_high),
+            label: const Text('Limpiar títulos'),
+            onPressed: () => _cleanTitles(lib),
           ),
           const Divider(height: 40),
           const _BackupSection(),

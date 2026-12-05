@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
 import 'database.dart';
+import 'title_cleaner.dart';
 
 class RestoreSummary {
   int added = 0;
@@ -147,6 +148,25 @@ class LibraryService extends ChangeNotifier {
 
   Future<void> updateTrack(Track t) async {
     await _db.updateTrack(t);
+    await refresh();
+  }
+
+  /// Canciones cuyo titulo/artista cambiaria al limpiarlos (ver title_cleaner.dart).
+  List<({Track before, Track after})> pendingTitleCleanups() {
+    final out = <({Track before, Track after})>[];
+    for (final t in tracks) {
+      final c = cleanMeta(t.title, t.artist);
+      if (c.title != t.title || c.artist != t.artist) {
+        out.add((before: t, after: t.copyWith(title: c.title, artist: c.artist)));
+      }
+    }
+    return out;
+  }
+
+  Future<void> updateTracks(Iterable<Track> list) async {
+    for (final t in list) {
+      await _db.updateTrack(t);
+    }
     await refresh();
   }
 
