@@ -109,18 +109,52 @@ class TrackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lib = context.read<LibraryService>();
-    return ListTile(
-      leading: ArtThumb(path: lib.artPath(track)),
-      title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${track.artistOrUnknown} · ${formatDuration(track.duration)}', maxLines: 1, overflow: TextOverflow.ellipsis),
-      onTap: onTap,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showMenu) TrackMenu(track: track),
-          if (trailingExtra != null) trailingExtra!,
-        ],
-      ),
+    final handler = context.read<MusicHandler>();
+    // Resalta la cancion que esta sonando (o en pausa): texto en color de acento y un icono
+    // sobre la caratula. El id del MediaItem es el id de la cancion.
+    return StreamBuilder<MediaItem?>(
+      stream: handler.mediaItem,
+      builder: (context, snap) {
+        final current = snap.data?.id == track.id;
+        return ListTile(
+          selected: current,
+          leading: current
+              ? Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ArtThumb(path: lib.artPath(track)),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration:
+                          BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
+                    ),
+                    StreamBuilder<PlaybackState>(
+                      stream: handler.playbackState,
+                      builder: (context, s) => Icon(
+                        (s.data?.playing ?? false) ? Icons.volume_up_rounded : Icons.pause_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                )
+              : ArtThumb(path: lib.artPath(track)),
+          title: Text(track.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: current ? const TextStyle(fontWeight: FontWeight.w600) : null),
+          subtitle: Text('${track.artistOrUnknown} · ${formatDuration(track.duration)}',
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          onTap: onTap,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showMenu) TrackMenu(track: track),
+              if (trailingExtra != null) trailingExtra!,
+            ],
+          ),
+        );
+      },
     );
   }
 }
