@@ -1,0 +1,16 @@
+# Backend de MiMusica en casa (IP residencial: YouTube no lo bloquea como a Azure).
+#   1. Crea backend/.env con:  API_KEY=<tu-clave>
+#   2. docker compose up -d --build
+# Se reinicia solo con Docker Desktop (activa "Start Docker Desktop when you sign in").
+services:
+  api:
+    build: .
+    image: ghcr.io/fredybarrera/mimusica-api:latest
+    container_name: mimusica-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      API_KEY: ${API_KEY:?Define API_KEY en backend/.env}
+      MAX_DURATION_SECONDS: "14400"  # 4 horas
+      JOB_TTL_SECONDS: "3600"

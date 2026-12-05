@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+# [default] incluye yt-dlp-ejs, necesario (junto con Deno) para YouTube
+yt-dlp[default]>=2025.11.12
+# Plugin de PO Token: se conecta al sidecar bgutil-ytdlp-pot-provider en 127.0.0.1:4416.
+# Si el sidecar no esta, yt-dlp funciona igual (sin PO token).
+bgutil-ytdlp-pot-provider>=1.2

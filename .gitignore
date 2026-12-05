@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/tests/.jobs/
+
+# Secretos
+cookies*.txt
+*.env
+.env*
+
+# Flutter / Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/pubspec.lock.bak
+app/android/.gradle/
+app/android/local.properties
+app/android/app/debug/
+app/android/app/release/
+app/android/key.properties
+app/android/key.properties.off
+app/android/.kotlin/
+LEEME-clave.txt
+*.jks
+*.keystore
+*.iml
+.idea/
