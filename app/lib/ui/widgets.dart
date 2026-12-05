@@ -66,6 +66,9 @@ class MiniPlayer extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
+                      // min: fuera de la barra inferior (detalle de playlist) la columna se
+                      // estiraba a toda la pantalla.
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),

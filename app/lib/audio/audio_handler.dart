@@ -153,6 +153,11 @@ class MusicHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     await super.stop();
   }
 
+  /// Al quitar la app de "Recientes" (o "Cerrar todo") se detiene la musica y se quita la
+  /// notificacion. Sin esto, el servicio de audio seguia sonando en segundo plano.
+  @override
+  Future<void> onTaskRemoved() => stop();
+
   @override
   Future<void> seek(Duration position) => _player.seek(position);
 
