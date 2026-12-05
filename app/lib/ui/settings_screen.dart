@@ -100,12 +100,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final lib = context.watch<LibraryService>();
+    final settings = context.watch<Settings>();
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Servidor de extracción', style: Theme.of(context).textTheme.titleMedium),
+          Text('Extracción de audio', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          SegmentedButton<ExtractionMode>(
+            segments: const [
+              ButtonSegment(value: ExtractionMode.auto, label: Text('Automático')),
+              ButtonSegment(value: ExtractionMode.device, label: Text('Teléfono')),
+              ButtonSegment(value: ExtractionMode.server, label: Text('Servidor')),
+            ],
+            selected: {settings.extractionMode},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => settings.setExtractionMode(s.first),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            switch (settings.extractionMode) {
+              ExtractionMode.auto =>
+                'El teléfono extrae el audio por sí solo. Si falla, se intenta con el servidor del PC (si está configurado).',
+              ExtractionMode.device => 'Solo el teléfono: no necesita el PC encendido.',
+              ExtractionMode.server => 'Solo el servidor del PC (yt-dlp). El PC debe estar encendido.',
+            },
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 20),
+          Text('Servidor del PC (opcional)', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 12),
           TextField(
             controller: _url,
@@ -163,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Divider(height: 40),
           const Text(
             'La música se guarda dentro de la app y se reproduce sin conexión. '
-            'El servidor solo se usa para obtener audio desde links.',
+            'Internet solo se usa para obtener audio desde links.',
           ),
         ],
       ),

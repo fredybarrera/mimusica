@@ -6,7 +6,7 @@ Reproductor de música personal para Android, pensado para el auto (Jeep Avenger
 - 🔒 Sigue sonando con la **pantalla bloqueada**; controles en la notificación y la pantalla de bloqueo
 - 🚗 **Android Auto**: Aleatorio, Playlists y Canciones en la pantalla del auto; controles del volante; "Ok Google"
 - 📋 Playlists, reordenar arrastrando, cola editable, aleatorio, repetir, búsqueda, temporizador
-- 🔗 **Audio desde un link**: Compartir → MiMusica desde YouTube, o pegar el link
+- 🔗 **Audio desde un link**: Compartir → MiMusica desde YouTube, o pegar el link. Se extrae **en el teléfono** ([NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)); el servidor del PC (yt-dlp) queda como respaldo opcional
 - 💾 m4a/AAC (~4 MB por canción) **sin recodificar**, con la calidad original
 
 ## Arquitectura
@@ -37,6 +37,7 @@ Reproductor de música personal para Android, pensado para el auto (Jeep Avenger
 3. [App Android: compilar, instalar, Android Auto](docs/03-app-android.md)
 4. [Guía futura para iPhone y CarPlay](docs/04-iphone-carplay.md)
 5. [Actualizaciones sin computador (Obtainium) y respaldo](docs/05-actualizaciones-y-respaldo.md)
+6. [Extracción de audio en el teléfono](docs/06-extraccion-en-el-telefono.md)
 
 ## Inicio rápido
 
@@ -55,3 +56,7 @@ cd app; ./setup_android.ps1; flutter run
 ```
 
 > Uso personal. Descarga solo contenido que tengas derecho a guardar (ver la nota en `docs/02-backend-y-azure.md`).
+
+## Licencia
+
+GPLv3 (ver `LICENSE`), porque la app incluye NewPipe Extractor, que es GPLv3.

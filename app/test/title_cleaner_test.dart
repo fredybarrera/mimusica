@@ -33,6 +33,17 @@ void main() {
         'Leo Mattioli');
   });
 
+  test('si el artista es el canal, manda el titulo', () {
+    final r = cleanMeta('Gilda - Fuiste (Video Oficial CumbiaTube)', 'CumbiaTube', artistIsChannel: true);
+    expect(r.title, 'Fuiste');
+    expect(r.artist, 'Gilda');
+    // Sin guion, se queda el canal.
+    final r2 = cleanMeta('La Cumbia de los Trapos', 'Yerba Brava', artistIsChannel: true);
+    expect(r2.artist, 'Yerba Brava');
+    // Sin la marca, el canal se respeta (puede ser el artista real).
+    expect(cleanMeta('Gilda - Fuiste', 'CumbiaTube').artist, 'CumbiaTube');
+  });
+
   test('sin artista, separa por el guion', () {
     expectClean('Gilda - Fuiste', null, 'Fuiste', 'Gilda');
   });

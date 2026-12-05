@@ -24,6 +24,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // NewPipe Extractor usa APIs de java.nio que no existen antes de Android 13.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -59,8 +61,17 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            // Reglas para que R8 no elimine clases que NewPipe Extractor carga por reflexion.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+}
+
+dependencies {
+    // Extraccion en el telefono (mismas versiones que la app NewPipe 0.29.3).
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }
 
 kotlin {

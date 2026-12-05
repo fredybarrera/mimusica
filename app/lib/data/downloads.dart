@@ -6,11 +6,12 @@ import 'package:path/path.dart' as p;
 
 import '../models.dart';
 import 'backend_client.dart';
+import 'device_extractor.dart';
 import 'library.dart';
 import 'settings.dart';
 import 'title_cleaner.dart';
 
-enum DownloadState { sending, processing, downloading, done, existing, error }
+enum DownloadState { extracting, sending, processing, downloading, done, existing, error }
 
 class DownloadTask {
   DownloadTask(this.url, {this.title});
@@ -19,7 +20,12 @@ class DownloadTask {
   String? title;
   String? error;
 
+  /// Fraccion descargada (0..1) cuando se conoce.
+  double? progress;
+
   String get label => switch (state) {
+        DownloadState.extracting => 'Leyendo el link en el teléfono…',
+        DownloadState.downloading when progress != null => 'Descargando… ${(progress! * 100).round()} %',
         DownloadState.sending => 'Enviando al servidor…',
         DownloadState.processing => 'Extrayendo audio…',
         DownloadState.downloading => 'Descargando al teléfono…',
@@ -45,14 +51,19 @@ class PlaylistBatch {
   bool get finished => processed >= total;
 }
 
-/// Orquesta: link -> backend (extraccion) -> descarga al telefono -> biblioteca.
+/// Orquesta: link -> extraccion (en el telefono o en el servidor del PC) -> biblioteca.
 class DownloadManager extends ChangeNotifier {
-  DownloadManager(this._settings, this._library);
+  DownloadManager(this._settings, this._library, [DeviceExtractor? device]) : _device = device ?? DeviceExtractor();
 
   /// Canciones de una misma playlist que se procesan en paralelo.
   static const playlistConcurrency = 2;
 
+  /// Limites (iguales a los del servidor): 4 horas por audio, 200 canciones por playlist.
+  static const maxSeconds = 4 * 3600;
+  static const maxPlaylistItems = 200;
+
   final Settings _settings;
+  final DeviceExtractor _device;
   final LibraryService _library;
   final List<DownloadTask> tasks = [];
   final List<PlaylistBatch> batches = [];
@@ -77,7 +88,18 @@ class DownloadManager extends ChangeNotifier {
     return BackendClient(_settings.backendUrl, _settings.apiKey);
   }
 
-  Future<PlaylistInfo> expand(String url) => _client().expandPlaylist(url);
+  /// Lee una playlist (en el telefono o en el servidor, segun Ajustes).
+  Future<PlaylistInfo> expand(String url) async {
+    final mode = _settings.extractionMode;
+    if (mode == ExtractionMode.server) return _client().expandPlaylist(url);
+    try {
+      return await _device.playlist(url, maxItems: maxPlaylistItems);
+    } catch (e) {
+      if (mode != ExtractionMode.auto || !_settings.isConfigured) rethrow;
+      debugPrint('Lectura de playlist en el telefono fallo ($e); probando con el servidor');
+      return _client().expandPlaylist(url);
+    }
+  }
 
   /// Cuantas canciones de la playlist ya estan en la biblioteca.
   int countExisting(PlaylistInfo info) => info.entries.where((e) => _library.bySource(e.url) != null).length;
@@ -100,14 +122,100 @@ class DownloadManager extends ChangeNotifier {
       return existing.id;
     }
 
-    BackendClient client;
+    final mode = _settings.extractionMode;
     try {
-      client = _client();
-    } on BackendException catch (e) {
-      _fail(task, e.message);
-      return null;
-    }
+      _Extracted ex;
+      if (mode == ExtractionMode.server) {
+        ex = await _viaServer(task, url);
+      } else {
+        try {
+          ex = await _viaDevice(task, url);
+        } catch (e) {
+          if (mode != ExtractionMode.auto || !_settings.isConfigured) rethrow;
+          debugPrint('Extraccion en el telefono fallo ($e); probando con el servidor');
+          try {
+            ex = await _viaServer(task, url);
+          } catch (e2) {
+            throw BackendException('Teléfono: $e · Servidor: ${_serverError(e2)}');
+          }
+        }
+      }
 
+      final meta = cleanMeta(ex.title, ex.artist, artistIsChannel: ex.artistIsChannel);
+      task.title = meta.title;
+      await _library.addTrack(Track(
+        id: ex.id,
+        title: meta.title,
+        artist: meta.artist,
+        album: ex.album,
+        durationMs: ex.durationSeconds == null ? null : (ex.durationSeconds! * 1000).round(),
+        fileName: ex.audioName,
+        artFileName: ex.artName,
+        sourceUrl: url,
+        addedAt: DateTime.now().millisecondsSinceEpoch,
+      ));
+      task.state = DownloadState.done;
+      notifyListeners();
+      return ex.id;
+    } catch (e) {
+      _fail(task, _serverError(e));
+    }
+    return null;
+  }
+
+  static String _serverError(Object e) => switch (e) {
+        TimeoutException() => 'El servidor no respondió a tiempo',
+        SocketException() => 'Sin conexión con el servidor',
+        _ => e.toString(),
+      };
+
+  /// Extraccion en el telefono (NewPipe Extractor): no necesita el PC.
+  Future<_Extracted> _viaDevice(DownloadTask task, String url) async {
+    task
+      ..state = DownloadState.extracting
+      ..progress = null;
+    notifyListeners();
+
+    final id = newId();
+    final artFile = File(p.join(_library.artDir.path, '$id.jpg'));
+    var lastNotify = DateTime.now();
+    final r = await _device.extract(
+      url,
+      audioBase: p.join(_library.musicDir.path, id),
+      artPath: artFile.path,
+      maxSeconds: maxSeconds,
+      onProgress: (f) {
+        task
+          ..state = DownloadState.downloading
+          ..progress = f;
+        final now = DateTime.now();
+        if (now.difference(lastNotify).inMilliseconds > 300 || f >= 1) {
+          lastNotify = now;
+          notifyListeners();
+        }
+      },
+    );
+    task.title = r.title;
+    return _Extracted(
+      id: id,
+      title: r.title,
+      artist: r.artist,
+      durationSeconds: r.durationSeconds,
+      audioName: '$id.${r.ext}',
+      artName: r.artPath != null ? '$id.jpg' : null,
+      // En el telefono solo se conoce el canal que subio el video, no el artista.
+      artistIsChannel: true,
+    );
+  }
+
+  /// Extraccion en el servidor del PC (yt-dlp).
+  Future<_Extracted> _viaServer(DownloadTask task, String url) async {
+    task
+      ..state = DownloadState.sending
+      ..progress = null;
+    notifyListeners();
+
+    final client = _client();
     String? jobId;
     try {
       var job = await client.createJob(url);
@@ -147,33 +255,18 @@ class DownloadManager extends ChangeNotifier {
           // La caratula es opcional.
         }
       }
-
-      final duration = job['duration'] as num?;
-      final meta = cleanMeta(job['title'] as String? ?? 'Sin título', job['artist'] as String?);
-      await _library.addTrack(Track(
+      return _Extracted(
         id: id,
-        title: meta.title,
-        artist: meta.artist,
+        title: job['title'] as String? ?? 'Sin título',
+        artist: job['artist'] as String?,
         album: job['album'] as String?,
-        durationMs: duration == null ? null : (duration * 1000).round(),
-        fileName: audioName,
-        artFileName: artName,
-        sourceUrl: url,
-        addedAt: DateTime.now().millisecondsSinceEpoch,
-      ));
-      task.state = DownloadState.done;
-      notifyListeners();
-      return id;
-    } on TimeoutException {
-      _fail(task, 'El servidor no respondió a tiempo');
-    } on SocketException {
-      _fail(task, 'Sin conexión con el servidor');
-    } catch (e) {
-      _fail(task, e.toString());
+        durationSeconds: job['duration'] as num?,
+        audioName: audioName,
+        artName: artName,
+      );
     } finally {
       if (jobId != null) unawaited(client.deleteJob(jobId));
     }
-    return null;
   }
 
   // ------------------------------------------------------------------ playlist
@@ -237,4 +330,25 @@ class DownloadManager extends ChangeNotifier {
     task.error = message;
     notifyListeners();
   }
+}
+
+class _Extracted {
+  _Extracted({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.durationSeconds,
+    required this.audioName,
+    required this.artName,
+    this.album,
+    this.artistIsChannel = false,
+  });
+  final String id;
+  final String title;
+  final String? artist;
+  final String? album;
+  final num? durationSeconds;
+  final String audioName;
+  final String? artName;
+  final bool artistIsChannel;
 }

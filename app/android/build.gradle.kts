@@ -2,6 +2,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // NewPipe Extractor (extraccion de audio en el telefono) se publica en JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

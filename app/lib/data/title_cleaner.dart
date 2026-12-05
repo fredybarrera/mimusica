@@ -54,7 +54,9 @@ String cleanArtist(String artist) {
   return _collapse(a);
 }
 
-CleanMeta cleanMeta(String title, String? artist) {
+/// [artistIsChannel]: el artista es solo el nombre del canal que subio el video (p. ej. al
+/// extraer en el telefono). Entonces "Artista - Cancion" en el titulo manda sobre el canal.
+CleanMeta cleanMeta(String title, String? artist, {bool artistIsChannel = false}) {
   var t = _stripNoise(title);
   if (t.isEmpty) t = _collapse(title);
 
@@ -75,7 +77,7 @@ CleanMeta cleanMeta(String title, String? artist) {
       if (match != null) {
         a = match;
         t = right;
-      } else if (a == null) {
+      } else if (a == null || artistIsChannel) {
         a = left;
         t = right;
       }

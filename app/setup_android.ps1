@@ -30,6 +30,9 @@ $activity = Get-ChildItem android/app/src/main -Recurse -Filter MainActivity.kt 
 if (-not $activity) { throw "No se encontro MainActivity.kt" }
 Copy-Item android_overrides/MainActivity.kt $activity.FullName -Force
 Copy-Item android_overrides/BackupChannel.kt (Join-Path $activity.DirectoryName "BackupChannel.kt") -Force
+Copy-Item android_overrides/ExtractorChannel.kt (Join-Path $activity.DirectoryName "ExtractorChannel.kt") -Force
+# Nota: la carpeta android/ ya esta en git con lo necesario para la extraccion en el telefono
+# (JitPack, desugaring, dependencias y proguard-rules.pro en android/app).
 
 # receive_sharing_intent exige compileSdk >= 37.
 $gradle = "android/app/build.gradle.kts"

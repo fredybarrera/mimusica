@@ -71,7 +71,7 @@ class _AddLinkScreenState extends State<AddLinkScreen> {
           const SizedBox(height: 8),
           Text(
             'Tip: en YouTube toca Compartir → MiMusica (funciona con videos y playlists). '
-            'El primer pedido puede tardar ~30 s si el servidor estaba apagado.',
+            'El audio se extrae en el teléfono; el servidor del PC es opcional (Ajustes).',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
