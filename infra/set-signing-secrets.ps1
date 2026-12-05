@@ -10,8 +10,13 @@
 param(
     [Parameter(Mandatory = $true)] [string] $Repo,
     [string] $Keystore = (Join-Path $env:USERPROFILE ".mimusica\mimusica-release.jks"),
-    [string] $KeyProperties = (Join-Path $PSScriptRoot "..\app\android\key.properties")
+    [string] $KeyProperties
 )
+
+# En PowerShell 5.1, $PSScriptRoot no esta disponible en los valores por defecto de param().
+if (-not $KeyProperties) {
+    $KeyProperties = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\app\android\key.properties"
+}
 
 if (-not (Test-Path $Keystore)) { throw "No se encontro la clave: $Keystore" }
 if (-not (Test-Path $KeyProperties)) { throw "No se encontro $KeyProperties" }
