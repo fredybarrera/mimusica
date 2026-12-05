@@ -185,6 +185,8 @@ class _QueueSheet extends StatelessWidget {
           final current = handler.playbackState.value.queueIndex;
           return ReorderableListView.builder(
             buildDefaultDragHandles: false,
+            // La ultima cancion de la cola no debe quedar bajo la barra de navegacion.
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 8),
             itemCount: q.length,
             onReorderItem: (from, to) => handler.moveQueueItem(from, to),
             header: Padding(

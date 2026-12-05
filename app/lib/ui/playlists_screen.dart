@@ -87,6 +87,18 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                 final name = await askText(context, title: 'Renombrar', initial: playlist.name);
                 if (name != null && name.isNotEmpty) await lib.renamePlaylist(playlist.id, name);
               } else if (v == 'delete') {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: const Text('Eliminar playlist'),
+                    content: Text('Se eliminará "${playlist.name}". Las canciones siguen en tu biblioteca.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+                      FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Eliminar')),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
                 await lib.deletePlaylist(playlist.id);
                 if (context.mounted) Navigator.pop(context);
               }
@@ -98,6 +110,9 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
           ),
         ],
       ),
+      // Mini reproductor tambien aqui (antes no se veia que estaba sonando). SafeArea: deja
+      // libre la barra de navegacion de Android, que en Android 15+ se dibuja sobre la app.
+      bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
       body: tracks == null
           ? const Center(child: CircularProgressIndicator())
           : Column(
