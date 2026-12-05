@@ -31,7 +31,11 @@ class PlayerScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: StreamBuilder<MediaItem?>(
+      // SafeArea: en Android 15+ la app se dibuja bajo la barra de navegacion (edge-to-edge);
+      // sin esto los controles quedan tapados por los botones del sistema.
+      body: SafeArea(
+        top: false,
+        child: StreamBuilder<MediaItem?>(
         stream: handler.mediaItem,
         builder: (context, snap) {
           final item = snap.data;
@@ -55,12 +59,13 @@ class PlayerScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _SeekBar(handler: handler),
                   _Controls(handler: handler),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
                 ],
               ),
             );
           });
         },
+        ),
       ),
     );
   }
