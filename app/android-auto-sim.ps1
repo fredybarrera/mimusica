@@ -24,6 +24,14 @@ if (-not (Test-Path $dhu)) { throw "No esta instalado el simulador. Ejecuta: sdk
 $devices = & $adb devices | Select-String "\tdevice$"
 if (-not $devices) { throw "No hay un telefono conectado por USB con depuracion USB activada." }
 
+# 5277 = 0x149D; estado 0A = escuchando.
+$listening = (& $adb shell "cat /proc/net/tcp /proc/net/tcp6") -match ':149D [0-9A-F:]+ 0A '
+if (-not $listening) {
+    throw ("El servidor de Android Auto no esta iniciado. En el telefono: app Android Auto > menu (3 puntos) > " +
+        "'Iniciar servidor de unidad principal'. Si no ves esa opcion, activa antes el modo desarrollador " +
+        "(tocar 'Version' 10 veces).")
+}
+
 # El simulador se conecta al "servidor de unidad principal" del telefono por el puerto 5277.
 & $adb forward tcp:5277 tcp:5277 | Out-Null
 Write-Host "Abriendo el simulador de Android Auto... (cierra la ventana para terminar)" -ForegroundColor Green
