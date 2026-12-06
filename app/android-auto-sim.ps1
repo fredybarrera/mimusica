@@ -34,6 +34,7 @@ if (-not $listening) {
 
 # El simulador se conecta al "servidor de unidad principal" del telefono por el puerto 5277.
 & $adb forward tcp:5277 tcp:5277 | Out-Null
-Write-Host "Abriendo el simulador de Android Auto... (cierra la ventana para terminar)" -ForegroundColor Green
-Push-Location (Split-Path $dhu)
-try { & $dhu } finally { Pop-Location; & $adb forward --remove tcp:5277 2>$null | Out-Null }
+# En su propia ventana de consola: el simulador lee comandos de la consola y, sin una
+# interactiva, se cierra apenas se conecta.
+Start-Process -FilePath $dhu -WorkingDirectory (Split-Path $dhu)
+Write-Host "Simulador abierto en otra ventana. Para terminar, cierra esa ventana (o escribe 'quit' en su consola)." -ForegroundColor Green
