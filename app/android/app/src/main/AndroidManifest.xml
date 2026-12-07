@@ -51,6 +51,12 @@
             </intent-filter>
         </service>
 
+        <!-- Caratulas para las listas de Android Auto (solo lectura) -->
+        <provider
+            android:name=".ArtProvider"
+            android:authorities="com.mimusica.mimusica.art"
+            android:exported="true" />
+
         <receiver
             android:name="com.ryanheise.audioservice.MediaButtonReceiver"
             android:exported="true">

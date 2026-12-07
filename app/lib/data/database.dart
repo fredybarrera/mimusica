@@ -12,7 +12,7 @@ class AppDatabase {
     final dir = await getDatabasesPath();
     final db = await openDatabase(
       p.join(dir, 'mimusica.db'),
-      version: 1,
+      version: 2,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''
@@ -25,7 +25,8 @@ class AppDatabase {
             file_name TEXT NOT NULL,
             art_file_name TEXT,
             source_url TEXT,
-            added_at INTEGER NOT NULL
+            added_at INTEGER NOT NULL,
+            loudness REAL
           )''');
         await db.execute('''
           CREATE TABLE playlists (
@@ -41,6 +42,10 @@ class AppDatabase {
           )''');
         await db.execute('CREATE INDEX idx_pt_playlist ON playlist_tracks(playlist_id, position)');
       },
+      onUpgrade: (db, from, to) async {
+        // v2: volumen medido para emparejar canciones.
+        if (from < 2) await db.execute('ALTER TABLE tracks ADD COLUMN loudness REAL');
+      },
     );
     return AppDatabase._(db);
   }
@@ -55,6 +60,9 @@ class AppDatabase {
   Future<void> insertTrack(Track t) => _db.insert('tracks', t.toMap());
 
   Future<void> updateTrack(Track t) => _db.update('tracks', t.toMap(), where: 'id = ?', whereArgs: [t.id]);
+
+  Future<void> setLoudness(String id, double? lufs) =>
+      _db.update('tracks', {'loudness': lufs}, where: 'id = ?', whereArgs: [id]);
 
   Future<void> deleteTrack(String id) => _db.delete('tracks', where: 'id = ?', whereArgs: [id]);
 

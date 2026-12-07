@@ -1,7 +1,7 @@
 name: mimusica
 description: Reproductor de musica personal, offline, con Android Auto.
 publish_to: "none"
-version: 0.3.0+1
+version: 0.4.0+1
 
 environment:
   sdk: ^3.5.0

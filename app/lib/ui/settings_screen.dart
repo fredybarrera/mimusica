@@ -163,6 +163,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           if (_result != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_result!)),
           const Divider(height: 40),
+          Text('Reproducción', style: Theme.of(context).textTheme.titleMedium),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Volumen parejo'),
+            subtitle: Text(
+              'Iguala el volumen entre canciones (unas vienen más fuertes que otras), sin modificar los archivos.'
+              '${settings.normalizeVolume && lib.loudnessPending > 0 ? '\nMidiendo canciones… faltan ${lib.loudnessPending}.' : ''}',
+            ),
+            value: settings.normalizeVolume,
+            onChanged: settings.setNormalizeVolume,
+          ),
+          const Divider(height: 40),
           Text('Almacenamiento', style: Theme.of(context).textTheme.titleMedium),
           ListTile(
             contentPadding: EdgeInsets.zero,

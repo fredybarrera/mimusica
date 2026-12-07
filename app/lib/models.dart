@@ -16,6 +16,23 @@ class Track {
   final String? sourceUrl;
   final int addedAt;
 
+  /// Volumen percibido medido en el telefono (LUFS, EBU R128). null = aun sin medir;
+  /// [loudnessFailed] = no se pudo medir (se reproduce sin ajuste).
+  final double? loudness;
+
+  static const loudnessFailed = 99.0;
+
+  /// Volumen objetivo: el mismo que usa Spotify por defecto.
+  static const targetLufs = -14.0;
+
+  /// Ajuste en dB para que esta cancion suene como las demas (0 si no hay medicion).
+  /// Se limita para no exagerar con grabaciones muy bajas o muy altas.
+  double get gainDb {
+    final l = loudness;
+    if (l == null || l > 0) return 0;
+    return (targetLufs - l).clamp(-12.0, 8.0);
+  }
+
   const Track({
     required this.id,
     required this.title,
@@ -26,6 +43,7 @@ class Track {
     this.artFileName,
     this.sourceUrl,
     required this.addedAt,
+    this.loudness,
   });
 
   Duration? get duration => durationMs == null ? null : Duration(milliseconds: durationMs!);
@@ -42,6 +60,7 @@ class Track {
         'art_file_name': artFileName,
         'source_url': sourceUrl,
         'added_at': addedAt,
+        'loudness': loudness,
       };
 
   factory Track.fromMap(Map<String, Object?> m) => Track(
@@ -54,9 +73,10 @@ class Track {
         artFileName: m['art_file_name'] as String?,
         sourceUrl: m['source_url'] as String?,
         addedAt: m['added_at'] as int,
+        loudness: (m['loudness'] as num?)?.toDouble(),
       );
 
-  Track copyWith({String? title, String? artist, String? album}) => Track(
+  Track copyWith({String? title, String? artist, String? album, double? loudness}) => Track(
         id: id,
         title: title ?? this.title,
         artist: artist ?? this.artist,
@@ -66,6 +86,7 @@ class Track {
         artFileName: artFileName,
         sourceUrl: sourceUrl,
         addedAt: addedAt,
+        loudness: loudness ?? this.loudness,
       );
 }
 

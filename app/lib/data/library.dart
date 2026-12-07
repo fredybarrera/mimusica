@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -43,6 +45,7 @@ class LibraryService extends ChangeNotifier {
     await art.create(recursive: true);
     final lib = LibraryService._(db, music, art);
     await lib.refresh();
+    unawaited(lib.analyzeLoudness());
     return lib;
   }
 
@@ -137,6 +140,7 @@ class LibraryService extends ChangeNotifier {
       await probe.dispose();
     }
     await refresh();
+    unawaited(analyzeLoudness());
     return count;
   }
 
@@ -144,6 +148,51 @@ class LibraryService extends ChangeNotifier {
   Future<void> addTrack(Track t) async {
     await _db.insertTrack(t);
     await refresh();
+    unawaited(analyzeLoudness());
+  }
+
+  // ------------------------------------------------------------- volumen parejo
+
+  static const _loudnessChannel = MethodChannel('mimusica/loudness');
+  bool _analyzing = false;
+
+  /// Canciones medidas / total, para mostrar el avance en Ajustes.
+  int get loudnessPending => _tracks.where((t) => t.loudness == null).length;
+
+  /// Mide en segundo plano el volumen de las canciones que aun no lo tienen
+  /// (las nuevas y, la primera vez, toda la biblioteca). Una a la vez, sin bloquear la UI.
+  Future<void> analyzeLoudness() async {
+    if (_analyzing) return;
+    _analyzing = true;
+    final taken = <String>{};
+    var stop = false;
+    // 3 mediciones en paralelo (ver LoudnessChannel.kt).
+    Future<void> worker() async {
+      while (!stop) {
+        final next = _tracks.where((t) => t.loudness == null && !taken.contains(t.id)).firstOrNull;
+        if (next == null) return;
+        taken.add(next.id);
+        double? lufs;
+        try {
+          lufs = await _loudnessChannel.invokeMethod<double>('measure', {'path': audioPath(next)});
+        } on MissingPluginException {
+          stop = true; // motor iniciado por Android Auto sin la app abierta: se mide la proxima vez
+          return;
+        } on PlatformException {
+          lufs = null;
+        }
+        final value = lufs ?? Track.loudnessFailed;
+        await _db.setLoudness(next.id, value);
+        _tracks = [for (final t in _tracks) t.id == next.id ? t.copyWith(loudness: value) : t];
+        notifyListeners();
+      }
+    }
+
+    try {
+      await Future.wait([worker(), worker(), worker()]);
+    } finally {
+      _analyzing = false;
+    }
   }
 
   Future<void> updateTrack(Track t) async {
@@ -276,6 +325,7 @@ class LibraryService extends ChangeNotifier {
       await _db.setPlaylistOrder(plId, [...ids, ...current.where((id) => !set.contains(id))]);
     }
     await refresh();
+    unawaited(analyzeLoudness());
     return s;
   }
 

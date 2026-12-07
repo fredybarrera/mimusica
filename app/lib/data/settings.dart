@@ -39,6 +39,16 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _kNormalize = 'normalize_volume';
+
+  /// Emparejar el volumen entre canciones (activado por defecto).
+  bool get normalizeVolume => _prefs.getBool(_kNormalize) ?? true;
+
+  Future<void> setNormalizeVolume(bool v) async {
+    await _prefs.setBool(_kNormalize, v);
+    notifyListeners();
+  }
+
   Future<void> save({required String backendUrl, required String apiKey}) async {
     await _prefs.setString(_kUrl, backendUrl.trim().replaceAll(RegExp(r'/+$'), ''));
     await _prefs.setString(_kKey, apiKey.trim());

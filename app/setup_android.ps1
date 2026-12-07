@@ -31,6 +31,8 @@ if (-not $activity) { throw "No se encontro MainActivity.kt" }
 Copy-Item android_overrides/MainActivity.kt $activity.FullName -Force
 Copy-Item android_overrides/BackupChannel.kt (Join-Path $activity.DirectoryName "BackupChannel.kt") -Force
 Copy-Item android_overrides/ExtractorChannel.kt (Join-Path $activity.DirectoryName "ExtractorChannel.kt") -Force
+Copy-Item android_overrides/LoudnessChannel.kt (Join-Path $activity.DirectoryName "LoudnessChannel.kt") -Force
+Copy-Item android_overrides/ArtProvider.kt (Join-Path $activity.DirectoryName "ArtProvider.kt") -Force
 # Nota: la carpeta android/ ya esta en git con lo necesario para la extraccion en el telefono
 # (JitPack, desugaring, dependencias y proguard-rules.pro en android/app).
 

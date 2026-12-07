@@ -12,7 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = await Settings.load();
   final library = await LibraryService.init();
-  final handler = await initAudio(library);
+  final handler = await initAudio(library, settings);
   final downloads = DownloadManager(settings, library);
   final backup = BackupService(library, settings);
 

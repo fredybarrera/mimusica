@@ -4,7 +4,9 @@ Reproductor de música personal para Android, pensado para el auto (Jeep Avenger
 
 - 🎵 Música guardada en el teléfono: funciona **100 % offline**
 - 🔒 Sigue sonando con la **pantalla bloqueada**; controles en la notificación y la pantalla de bloqueo
-- 🚗 **Android Auto**: Aleatorio, Playlists y Canciones en la pantalla del auto; controles del volante; "Ok Google"
+- 🚗 **Android Auto**: pestañas Inicio (Aleatorio y Agregadas recientemente), Playlists y Canciones; controles del volante; "Ok Google"
+- ▶️ **Retoma donde quedó**: al subir al auto (o abrir la app) sigue la misma canción en el mismo segundo
+- 🔊 **Volumen parejo**: mide cada canción (EBU R128) y la sube o baja al reproducir, sin tocar el archivo
 - 📋 Playlists, reordenar arrastrando, cola editable, aleatorio, repetir, búsqueda, temporizador
 - 🔗 **Audio desde un link**: Compartir → MiMusica desde YouTube, o pegar el link. Se extrae **en el teléfono** ([NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)); el servidor del PC (yt-dlp) queda como respaldo opcional
 - 💾 m4a/AAC (~4 MB por canción) **sin recodificar**, con la calidad original

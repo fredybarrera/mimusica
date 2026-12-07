@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +41,79 @@ class ArtThumb extends StatelessWidget {
   }
 }
 
-String? artPathOf(MediaItem? item) => item?.artUri?.toFilePath();
+/// Barras verticales que suben y bajan mientras suena la cancion; quietas en pausa.
+class EqualizerBars extends StatefulWidget {
+  const EqualizerBars({super.key, required this.playing, required this.color, this.size = 22});
+  final bool playing;
+  final Color color;
+  final double size;
+
+  @override
+  State<EqualizerBars> createState() => _EqualizerBarsState();
+}
+
+class _EqualizerBarsState extends State<EqualizerBars> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+
+  // Cada barra oscila con su propia velocidad y fase, para que no se muevan al unisono.
+  static const _speeds = [3.0, 5.0, 4.0, 6.0];
+  static const _phases = [0.0, 1.7, 3.1, 0.9];
+  static const _paused = [0.35, 0.6, 0.45, 0.3];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.playing) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(EqualizerBars old) {
+    super.didUpdateWidget(old);
+    if (widget.playing && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!widget.playing && _c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    final barW = s / 6;
+    return SizedBox(
+      width: s,
+      height: s,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < 4; i++)
+              Container(
+                width: barW,
+                height: s *
+                    (widget.playing
+                        ? 0.25 + 0.75 * (0.5 + 0.5 * math.sin(_c.value * 2 * math.pi * _speeds[i] + _phases[i])).abs()
+                        : _paused[i]),
+                decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(barW / 2)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ruta local de la caratula (el artUri es content:// para Android Auto).
+String? artPathOf(MediaItem? item) => item?.extras?['art'] as String?;
 
 /// Barra inferior con la cancion actual. Tocarla abre el reproductor completo.
 class MiniPlayer extends StatelessWidget {
@@ -131,8 +204,8 @@ class TrackTile extends StatelessWidget {
                     ),
                     StreamBuilder<PlaybackState>(
                       stream: handler.playbackState,
-                      builder: (context, s) => Icon(
-                        (s.data?.playing ?? false) ? Icons.volume_up_rounded : Icons.pause_rounded,
+                      builder: (context, s) => EqualizerBars(
+                        playing: s.data?.playing ?? false,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
@@ -276,6 +349,19 @@ Future<void> showEditTrackDialog(BuildContext context, Track track) async {
           TextField(controller: title, decoration: const InputDecoration(labelText: 'Título')),
           TextField(controller: artist, decoration: const InputDecoration(labelText: 'Artista')),
           TextField(controller: album, decoration: const InputDecoration(labelText: 'Álbum')),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              switch (track.loudness) {
+                null => 'Volumen: midiendo…',
+                final l when l > 0 => 'Volumen: no se pudo medir',
+                final l => 'Volumen: ${l.toStringAsFixed(1)} LUFS · ajuste '
+                    '${track.gainDb >= 0 ? '+' : ''}${track.gainDb.toStringAsFixed(1)} dB',
+              },
+              style: Theme.of(c).textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
       actions: [

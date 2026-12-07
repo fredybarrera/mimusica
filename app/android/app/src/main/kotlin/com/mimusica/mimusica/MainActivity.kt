@@ -13,6 +13,7 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         backup = BackupChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         ExtractorChannel(flutterEngine.dartExecutor.binaryMessenger)
+        LoudnessChannel(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     @Deprecated("Necesario para el selector de documentos (SAF) en FlutterActivity")
